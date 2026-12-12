@@ -155,6 +155,13 @@ a { color: inherit; }
 .coin.flipped { transform: rotateY(180deg); }
 .coin svg { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .coin .back { transform: rotateY(180deg); }
+/* The face turned away is also visibility: hidden, so the page holds only the text that is really
+   on screen: that is what a tool (or a voice-control user) reads as the button's visible label, and
+   the button's name is built to contain it (WCAG 2.5.3). The incoming face appears at once (it stays
+   backface-hidden until it passes edge-on); the outgoing face is hidden only after the .9s flip has
+   finished (backface-hidden by then). Nothing that is drawn changes on any frame. */
+.coin .back, .coin.flipped .front { visibility: hidden; transition: visibility 0s .9s; }
+.coin .front, .coin.flipped .back { visibility: visible; transition: visibility 0s 0s; }
 .coin-hint { font-size: 0.875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ash); }
 /* Small text sits on a drawn background of strands. A soft raven halo keeps it readable where a
    bright strand runs underneath, without a box around it. Measured in docs/DESIGN.md. */
@@ -311,7 +318,7 @@ footer p { font-size: 0.875rem; letter-spacing: 0.12em; text-transform: uppercas
         </div>
 
         <div class="coin-stage">
-            <button class="coin" id="coin" type="button" aria-label="Flip the coin" aria-pressed="false">
+            <button class="coin" id="coin" type="button" aria-label="Beard King. Superior beard acknowledged. Flip the coin" aria-pressed="false">
                 <svg id="coin-front" class="front" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" aria-hidden="true">
                     <defs>
                         <radialGradient id="cgMetal" cx="34%" cy="26%" r="90%">
@@ -533,9 +540,16 @@ footer p { font-size: 0.875rem; letter-spacing: 0.12em; text-transform: uppercas
 
     /* ---------- Coin flip ---------- */
     var coin = $('coin');
+    // The name starts with the engraving on the face that is showing, so it contains the button's
+    // visible text whichever way up the coin is (WCAG 2.5.3), and a screen reader hears what is on it.
+    var COIN_NAMES = {
+        front: 'Beard King. Superior beard acknowledged. Flip the coin',
+        back: 'Carry it, concede it. originalbeardking.com. Superior beard, sir. Flip the coin'
+    };
     coin.addEventListener('click', function () {
         var on = coin.classList.toggle('flipped');
         coin.setAttribute('aria-pressed', on ? 'true' : 'false');
+        coin.setAttribute('aria-label', on ? COIN_NAMES.back : COIN_NAMES.front);
     });
 
     /* ---------- Arriving with a coin: ?to=Name&from=Name&at=Place ---------- */

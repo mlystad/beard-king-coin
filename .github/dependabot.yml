@@ -1,0 +1,45 @@
+# Watches every dependency that reaches the site or its checks, so a stale or vulnerable
+# version arrives as a pull request instead of waiting for someone to notice.
+#
+# Updates land as pull requests, and firebase.yml runs every check on a pull request, so a
+# bump has to pass the build, check-dist, check:design and check:a11y before it can be merged.
+# Dependabot's pull requests get no preview deploy (see firebase.yml).
+#
+# `monthly` is a hygiene cadence, not a response time: security updates ignore the schedule
+# and arrive when an advisory lands, but only once Dependabot security updates are switched on
+# under Settings -> Code security. `cooldown` does not delay them either.
+#
+# Not covered: the firebase-tools version in firebase.yml is an npx argument, which no
+# Dependabot ecosystem reads. Bump it by hand, together with mlystad/itsthebeard.
+version: 2
+
+updates:
+  # The actions in firebase.yml, pinned by commit SHA with the version in a trailing comment,
+  # which is what Dependabot reads and rewrites. Grouped: one pull request for the chain.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
+
+  # The browser checks: axe-core and playwright-core. They are shared tooling with
+  # mlystad/itsthebeard, whose file has the same entry, so both sites check against the same
+  # rules; merge the two pull requests together. A new axe-core can find new problems: fix the
+  # page, never raise design-baseline.json (CLAUDE.md, rule 1).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      checks:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: deps-dev
